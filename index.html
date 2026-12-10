@@ -2278,12 +2278,34 @@ ed {
     </div>
   </div>
 
-  <nav class="header-nav-links" aria-label="التنقل بين الصفحات">
-    <a href="index.html" data-page="index.html" class="header-nav-item" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('index.html', event) : true;">الرئيسية</a>
-    <a href="live.html" data-page="live.html" class="header-nav-item" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('live.html', event) : true;">البث المباشر</a>
-    <a href="community.html" data-page="community.html" class="header-nav-item" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('community.html', event) : true;">المجتمع</a>
-    <a href="videocall.html" data-page="videocall.html" class="header-nav-item" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('videocall.html', event) : true;">الاتصال المرئي</a>
-  </nav>
+<nav class="header-nav-links" aria-label="التنقل بين الصفحات">
+  <a href="./index.html" data-page="index.html" class="header-nav-item" onclick="return smartNavigate('index.html', event);">الرئيسية</a>
+  <a href="./live.html" data-page="live.html" class="header-nav-item" onclick="return smartNavigate('live.html', event);">البث المباشر</a>
+  <a href="./community.html" data-page="community.html" class="header-nav-item" onclick="return smartNavigate('community.html', event);">المجتمع</a>
+  <a href="./videocall.html" data-page="videocall.html" class="header-nav-item" onclick="return smartNavigate('videocall.html', event);">الاتصال المرئي</a>
+</nav>
+
+<script>
+  function smartNavigate(page, event) {
+    // 1. التحقق هل الموقع يعمل داخل APK (WebView أو ملفات محلية file://)
+    const isApkWebView =
+      window.location.protocol === 'file:' ||
+      navigator.userAgent.includes('wv') ||
+      typeof window.Android !== 'undefined';
+
+    // 2. إذا كان داخل APK وموجود نظام التنقل الخاص بالتطبيق، استخدمه كما هو
+    if (isApkWebView && window.SkillSwapNav && typeof window.SkillSwapNav.go === 'function') {
+      return window.SkillSwapNav.go(page, event);
+    }
+
+    // 3. على Vercel أو أي متصفح ويب: انتقل مباشرة للصفحة بدون اعتراض الـ Splash
+    if (event) {
+      event.preventDefault();
+    }
+    window.location.assign('./' + page);
+    return false;
+  }
+</script>
 
   <div class="header-right-controls">
     <button type="button" id="themeToggleBtn" class="theme-glass-toggle" title="تغيير المظهر" aria-label="تغيير المظهر">
