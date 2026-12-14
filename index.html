@@ -2284,28 +2284,51 @@ ed {
   <a href="./community.html" data-page="community.html" class="header-nav-item" onclick="return smartNavigate('community.html', event);">المجتمع</a>
   <a href="./videocall.html" data-page="videocall.html" class="header-nav-item" onclick="return smartNavigate('videocall.html', event);">الاتصال المرئي</a>
 </nav>
-
 <script>
-  function smartNavigate(page, event) {
-    // 1. التحقق هل الموقع يعمل داخل APK (WebView أو ملفات محلية file://)
-    const isApkWebView =
+  function isRunningInsideApk() {
+    return (
       window.location.protocol === 'file:' ||
-      navigator.userAgent.includes('wv') ||
-      typeof window.Android !== 'undefined';
+      /\bwv\b/i.test(navigator.userAgent || '') ||
+      typeof window.Android !== 'undefined' ||
+      typeof window.AndroidSession !== 'undefined' ||
+      typeof window.AndroidBridge !== 'undefined'
+    );
+  }
 
-    // 2. إذا كان داخل APK وموجود نظام التنقل الخاص بالتطبيق، استخدمه كما هو
-    if (isApkWebView && window.SkillSwapNav && typeof window.SkillSwapNav.go === 'function') {
-      return window.SkillSwapNav.go(page, event);
-    }
-
-    // 3. على Vercel أو أي متصفح ويب: انتقل مباشرة للصفحة بدون اعتراض الـ Splash
+  function smartNavigate(page, event) {
     if (event) {
       event.preventDefault();
+      event.stopPropagation();
     }
-    window.location.assign('./' + page);
+
+    const cleanPage = String(page || 'index.html').replace(/^\.?\//, '');
+
+    if (isRunningInsideApk() && window.SkillSwapNav && typeof window.SkillSwapNav.go === 'function') {
+      return window.SkillSwapNav.go(cleanPage, event);
+    }
+
+    const targetPath = './' + cleanPage;
+    if (window.AstraSession && typeof window.AstraSession.go === 'function') {
+      window.AstraSession.go(targetPath);
+    } else {
+      window.location.assign(targetPath);
+    }
     return false;
   }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!isRunningInsideApk() && window.SkillSwapNav && typeof window.SkillSwapNav.go === 'function') {
+      const originalNavGo = window.SkillSwapNav.go.bind(window.SkillSwapNav);
+      window.SkillSwapNav.go = function (page, event) {
+        if (page && /\.(html|htm)(\?|#|$)/i.test(String(page))) {
+          return smartNavigate(page, event);
+        }
+        return originalNavGo(page, event);
+      };
+    }
+  });
 </script>
+
 
   <div class="header-right-controls">
     <button type="button" id="themeToggleBtn" class="theme-glass-toggle" title="تغيير المظهر" aria-label="تغيير المظهر">
@@ -2329,10 +2352,9 @@ ed {
     </div>
   </div>
 </header>
-
 <!-- بطاقات المنصة الزجاجية ثلاثية الأبعاد -->
 <section class="royal-hub-stack" aria-label="أقسام المنصة">
-  <a href="live.html" id="royalLiveBtn" class="glass-feature-pill pill-live-border" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('live.html', event) : true;">
+  <a href="./live.html" id="royalLiveBtn" class="glass-feature-pill pill-live-border" onclick="return typeof smartNavigate === 'function' ? smartNavigate('live.html', event) : (window.SkillSwapNav ? window.SkillSwapNav.go('live.html', event) : true);">
     <span class="pill-badge-chip chip-cyan">ROYAL LIVE</span>
     <span class="pill-title-right">
       <span>البث المباشر</span>
@@ -2340,7 +2362,7 @@ ed {
     </span>
   </a>
 
-  <a href="community.html" id="royalCommunityBtn" class="glass-feature-pill pill-community-border" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('community.html', event) : true;">
+  <a href="./community.html" id="royalCommunityBtn" class="glass-feature-pill pill-community-border" onclick="return typeof smartNavigate === 'function' ? smartNavigate('community.html', event) : (window.SkillSwapNav ? window.SkillSwapNav.go('community.html', event) : true);">
     <span class="pill-badge-chip chip-purple">COMMUNITY</span>
     <span class="pill-title-right">
       <span>مجتمع المهارات</span>
@@ -2348,7 +2370,7 @@ ed {
     </span>
   </a>
 
-  <a href="videocall.html" id="royalVideoCallBtn" class="glass-feature-pill pill-videocall-border" onclick="return window.SkillSwapNav ? window.SkillSwapNav.go('videocall.html', event) : true;">
+  <a href="./videocall.html" id="royalVideoCallBtn" class="glass-feature-pill pill-videocall-border" onclick="return typeof smartNavigate === 'function' ? smartNavigate('videocall.html', event) : (window.SkillSwapNav ? window.SkillSwapNav.go('videocall.html', event) : true);">
     <span class="pill-badge-chip chip-gold">VIDEO CALL</span>
     <span class="pill-title-right">
       <span>غرفة الاتصال المرئي</span>
