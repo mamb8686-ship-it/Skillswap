@@ -50,6 +50,27 @@
     };
   }
 </script>
+<script>
+  (function () {
+    const origAssign = window.location.assign.bind(window.location);
+    const origReplace = window.location.replace.bind(window.location);
+
+    window.location.assign = function (url) {
+      alert("محاولة تحويل (assign) إلى: " + url);
+      return origAssign(url);
+    };
+
+    window.location.replace = function (url) {
+      alert("محاولة تحويل (replace) إلى: " + url);
+      return origReplace(url);
+    };
+
+    // مراقبة أي تغيير مباشر على location.href عبر setter غير متاح غالباً، لذا نراقب قبل مغادرة الصفحة
+    window.addEventListener("beforeunload", function () {
+      // يمكن ملاحظة متى تبدأ الصفحة بالمغادرة
+    });
+  })();
+</script>
 
 <script>
   (function () {
