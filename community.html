@@ -4,6 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SkillSwap Live - تعلم. علّم. تواصل.</title>
+<script>
+  window.addEventListener("error", function (e) {
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;bottom:10px;left:10px;right:10px;z-index:99999;background:#2b0505;color:#ff8080;border:1px solid #ff4444;padding:12px;border-radius:8px;font-size:12px;direction:ltr;text-align:left;";
+    box.textContent = "JS Error: " + e.message + " (" + e.filename + ":" + e.lineno + ")";
+    document.body.appendChild(box);
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;bottom:70px;left:10px;right:10px;z-index:99999;background:#2b1a05;color:#ffd280;border:1px solid #ffaa00;padding:12px;border-radius:8px;font-size:12px;direction:ltr;text-align:left;";
+    box.textContent = "Promise Error: " + (e.reason && e.reason.message ? e.reason.message : e.reason);
+    document.body.appendChild(box);
+  });
+</script>
 
 <script>
   (function () {
