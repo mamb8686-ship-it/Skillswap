@@ -24451,6 +24451,57 @@ function autoDetectAndSyncUser() {
 })();
 
 </script>
+<script>
+  (function () {
+    function isApk() {
+      return (
+        window.location.protocol === "file:" ||
+        /\bwv\b/i.test(navigator.userAgent || "") ||
+        typeof window.Android !== "undefined" ||
+        typeof window.AndroidSession !== "undefined" ||
+        typeof window.AndroidBridge !== "undefined"
+      );
+    }
+
+    function goDirect(targetFile) {
+      if (isApk() && window.SkillSwapNav && typeof window.SkillSwapNav.go === "function") {
+        window.SkillSwapNav.go(targetFile);
+        return;
+      }
+
+      if (window.AstraSession && typeof window.AstraSession.go === "function") {
+        window.AstraSession.go("./" + targetFile);
+      } else {
+        window.location.href = "./" + targetFile + "?v=" + Date.now();
+      }
+    }
+
+    const map = {
+      royalLiveBtn: "live.html",
+      royalCommunityBtn: "community.html",
+      royalVideoCallBtn: "videocall.html"
+    };
+
+    Object.keys(map).forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+
+      el.addEventListener(
+        "click",
+        function (e) {
+          if (isApk()) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof e.stopImmediatePropagation === "function") {
+            e.stopImmediatePropagation();
+          }
+          goDirect(map[id]);
+        },
+        true
+      );
+    });
+  })();
+</script>
 
 
 </body>
