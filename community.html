@@ -24453,6 +24453,35 @@ function autoDetectAndSyncUser() {
 })();
 
 </script>
+<script>
+  window.addEventListener("load", function () {
+    const candidates = Array.from(
+      document.querySelectorAll("button, a, [role='button'], div, span")
+    ).filter((el) => {
+      const txt = (el.innerText || "").trim();
+      const id = (el.id || "").toLowerCase();
+      const cls = (el.className || "").toString().toLowerCase();
+      return (
+        txt.includes("مجتمع") ||
+        txt.toLowerCase().includes("community") ||
+        id.includes("community") ||
+        cls.includes("community")
+      );
+    });
+
+    candidates.forEach((el) => {
+      el.addEventListener(
+        "click",
+        function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.location.href = "./community.html";
+        },
+        true
+      );
+    });
+  });
+</script>
 
 
 </body>
