@@ -21,6 +21,35 @@
     document.body.appendChild(box);
   });
 </script>
+<script>
+  if (typeof window.getCurrentLoggedUser !== "function") {
+    window.getCurrentLoggedUser = function () {
+      try {
+        // 1) إذا كانت موجودة باسم آخر على window
+        if (window.currentUser) return window.currentUser;
+
+        // 2) قراءة معامل user من الرابط الحالي إن وُجد
+        const params = new URLSearchParams(window.location.search);
+        const userFromUrl = params.get("user");
+        if (userFromUrl) return userFromUrl;
+
+        // 3) محاولة قراءة بيانات محفوظة في localStorage
+        const raw =
+          localStorage.getItem("currentUser") ||
+          localStorage.getItem("loggedInUser") ||
+          localStorage.getItem("user");
+        if (raw) {
+          try {
+            return JSON.parse(raw);
+          } catch (_) {
+            return raw;
+          }
+        }
+      } catch (_) {}
+      return null;
+    };
+  }
+</script>
 
 <script>
   (function () {
