@@ -2556,30 +2556,40 @@ ed {
 
   // 4. تنقل موحد بين صفحات التطبيق
   window.SkillSwapNav = {
-    go: function (targetPage, event) {
-      if (event) event.preventDefault();
-      const name = resolveStoredUserName();
-      const uid =
-        localStorage.getItem("current_user_id") ||
-        localStorage.getItem("royal_user_uuid") ||
-        localStorage.getItem("supabase_user_id") ||
-        "";
+  go: function (targetPage, event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
 
-      if (window.AstraSession && typeof window.AstraSession.go === "function") {
-        window.AstraSession.go("./" + targetPage, {
-          uid,
-          home: window.location.pathname || "./index.html"
-        });
-        return false;
-      }
+    const cleanPage = String(targetPage || "index.html").replace(/^\.?\//, "");
+    const name = typeof resolveStoredUserName === "function" ? resolveStoredUserName() : "";
+    const uid =
+      localStorage.getItem("current_user_id") ||
+      localStorage.getItem("royal_user_uuid") ||
+      localStorage.getItem("supabase_user_id") ||
+      "";
 
-      const url = new URL(targetPage, window.location.href);
-      if (name && !url.searchParams.has("user")) url.searchParams.set("user", name);
-      if (uid && !url.searchParams.has("uid")) url.searchParams.set("uid", uid);
-      window.location.href = url.toString();
+    // تنفيذ AstraSession.go فقط داخل تطبيق APK
+    const inApk = typeof isRunningInsideApk === "function" && isRunningInsideApk();
+    if (inApk && window.AstraSession && typeof window.AstraSession.go === "function") {
+      window.AstraSession.go("./" + cleanPage, {
+        uid,
+        home: window.location.pathname || "./index.html"
+      });
       return false;
     }
-  };
+
+    // على الويب (Vercel / Cloudflare): الانتقال المباشر للصفحة الفرعية
+    const url = new URL(cleanPage, window.location.origin + "/");
+    if (name && !url.searchParams.has("user")) url.searchParams.set("user", name);
+    if (uid && !url.searchParams.has("uid")) url.searchParams.set("uid", uid);
+
+    window.location.href = url.toString();
+    return false;
+  }
+};
+
 
   window.goToDynamicLive = function (event) {
     return window.SkillSwapNav.go("live.html", event);
