@@ -10798,15 +10798,13 @@ function updateCurrentLoggedUser(newName) {
 
 // ========================================================================== //
 //   SkillSwap Ultra Royal Send Message - النسخة العالمية الاحترافية 2026      //
-// ========================================================================== //
-window.sendRoyalMessage = async function() {
+// ================================================
+window.sendRoyalMessage = async function () {
     const input = document.getElementById('royalMessageInput');
     if (!input) return;
-    
+
     const text = input.value.trim();
     const file = typeof selectedFileObj !== 'undefined' ? selectedFileObj : null;
-
-    // إذا لم يكن هناك نص أو ملف، توقف فوراً
     if (!text && !file) return;
 
     let fileUrl = null;
@@ -10814,10 +10812,7 @@ window.sendRoyalMessage = async function() {
     const messagesBox = document.getElementById('royalMessagesBox') || document.getElementById('chatMessagesBox');
     let uploadingToastId = null;
 
-    // 1. معالجة وتصنيف الملف المرفق مع مؤشر رفع بصري (Toast)
     if (file) {
-        console.log("📁 جاري معالجة الملف:", file.name, "الحجم:", file.size);
-        
         if (messagesBox) {
             uploadingToastId = 'upload_toast_' + Date.now();
             const toastDiv = document.createElement('div');
@@ -10827,89 +10822,71 @@ window.sendRoyalMessage = async function() {
                 background: linear-gradient(135deg, rgba(0, 242, 254, 0.15) 0%, rgba(3, 7, 18, 0.95) 100%);
                 border: 1.5px solid rgba(0, 242, 254, 0.6); border-radius: 16px 16px 4px 16px;
                 color: #f8fafc; font-size: 13px; display: flex; align-items: center; gap: 14px;
-                backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0,0,0,0.7), 0 0 20px rgba(0,242,254,0.3);
-                animation: fadeInMsg 0.3s ease forwards;
             `;
-            
-            const fTypeCheck = (file.type || '').toLowerCase();
-            const fNameCheck = (file.name || '').toLowerCase();
-            let fileIcon = 'fa-file-arrow-up';
-            if (fTypeCheck.includes('video') || fNameCheck.match(/\.(mp4|webm|mov|mkv)$/i)) fileIcon = 'fa-file-video';
-            else if (fTypeCheck.includes('image') || fNameCheck.match(/\.(jpg|jpeg|png|webp|gif)$/i)) fileIcon = 'fa-file-image';
-            else if (fTypeCheck.includes('pdf') || fNameCheck.endsWith('.pdf')) fileIcon = 'fa-file-pdf';
-            else if (fTypeCheck.includes('audio') || fNameCheck.match(/\.(mp3|wav|m4a)$/i)) fileIcon = 'fa-file-audio';
-
             toastDiv.innerHTML = `
-                <div style="position: relative; width: 36px; height: 36px; background: rgba(0,242,254,0.2); border: 1.5px solid #00f2fe; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #00f2fe; font-size: 14px; flex-shrink: 0;">
-                    <i class="fa-solid ${fileIcon}"></i>
-                    <div style="position: absolute; inset: -3px; border: 2px solid #00f2fe; border-top-color: transparent; border-radius: 50%; animation: eliteSpinLoader 0.8s linear infinite;"></div>
-                </div>
                 <div style="flex: 1; overflow: hidden;">
-                    <div style="font-weight: 700; color: #00f2fe; font-size: 12.5px; margin-bottom: 2px;">جاري الرفع إلى سحابة Supabase...</div>
-                    <div style="color: #cbd5e1; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${typeof escapeHtml === 'function' ? escapeHtml(file.name) : file.name}</div>
+                    <div style="font-weight: 700; color: #00f2fe; font-size: 12.5px;">جاري الرفع إلى سحابة Supabase...</div>
+                    <div style="color: #cbd5e1; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        ${typeof escapeHtml === 'function' ? escapeHtml(file.name) : file.name}
+                    </div>
                 </div>
             `;
             messagesBox.appendChild(toastDiv);
             messagesBox.scrollTop = messagesBox.scrollHeight;
         }
 
-        // تنفيذ الرفع الفعلي للسحابة
         if (typeof uploadFileToSupabase === 'function') {
             try {
                 fileUrl = await uploadFileToSupabase(file);
             } catch (err) {
-                console.error("❌ خطأ أثناء الرفع السحابي:", err);
+                console.error('❌ خطأ أثناء الرفع السحابي:', err);
             }
         }
 
-        // إزالة مؤشر الرفع
         if (uploadingToastId) {
             const toastEl = document.getElementById(uploadingToastId);
             if (toastEl) toastEl.remove();
         }
 
-        // احتياطي محلي مؤقت إن فشل الرفع السحابي لضمان تجربة مستعد متصلة
+        // لا ترسل Blob URL للآخرين لأنه لا يعمل في متصفح مستخدم آخر
         if (!fileUrl) {
-            fileUrl = URL.createObjectURL(file);
-            console.warn("⚠️ تم استخدام رابط محلي مؤقت للملف.");
+            console.warn('⚠️ فشل رفع الملف سحابياً؛ لن يتم إرسال رابط محلي لبقية المستخدمين.');
+            return;
         }
 
-        // تحديد النوع بدقة تامة
         const fType = (file.type || '').toLowerCase();
         const fName = (file.name || '').toLowerCase();
-        
-        if (fType.includes('image') || fName.match(/\.(jpg|jpeg|png|webp|gif|heic|bmp)$/i)) {
-            msgType = 'image';
-        } else if (fType.includes('video') || fName.match(/\.(mp4|webm|mov|mkv|avi|3gp|m4v)$/i)) {
-            msgType = 'video';
-        } else if (fType.includes('audio') || fName.match(/\.(mp3|wav|m4a|aac|ogg|webm|amr)$/i)) {
-            msgType = 'audio';
-        } else if (fType.includes('pdf') || fName.match(/\.pdf$/i)) {
-            msgType = 'pdf';
-        } else {
-            msgType = 'doc';
-        }
+        if (fType.includes('image') || fName.match(/\.(jpg|jpeg|png|webp|gif|heic|bmp)$/i)) msgType = 'image';
+        else if (fType.includes('video') || fName.match(/\.(mp4|webm|mov|mkv|avi|3gp|m4v)$/i)) msgType = 'video';
+        else if (fType.includes('audio') || fName.match(/\.(mp3|wav|m4a|aac|ogg|webm|amr)$/i)) msgType = 'audio';
+        else if (fType.includes('pdf') || fName.match(/\.pdf$/i)) msgType = 'pdf';
+        else msgType = 'doc';
     }
 
-    // 2. معالجة نظام الرد / الاقتباس (Quotes)
     let finalContent = text;
     if (typeof activeQuoteData !== 'undefined' && activeQuoteData) {
-        let safeQuoteText = activeQuoteData.textSnippet || "رسالة";
+        let safeQuoteText = activeQuoteData.textSnippet || 'رسالة';
         if (safeQuoteText.length > 40) safeQuoteText = safeQuoteText.substring(0, 40) + '...';
         finalContent = `[رد على ${activeQuoteData.username} : "${safeQuoteText}"]\n` + finalContent;
         if (typeof cancelRoyalQuoteReply === 'function') cancelRoyalQuoteReply();
     }
 
-    // 3. تفريغ حقول الإدخال فوراً لسرعة استجابة فائقة (UX Optimization)
     input.value = '';
     if (typeof selectedFileObj !== 'undefined') selectedFileObj = null;
     if (typeof cancelRoyalPreview === 'function') cancelRoyalPreview();
 
-    // 4. تجهيز بيانات الرسالة بالمعايير العالمية
-    const mySenderId = localStorage.getItem('supabase_user_id') || localStorage.getItem('royal_user_uuid') || ('user_' + Date.now());
-    const myName = typeof getCurrentLoggedUser === 'function' ? getCurrentLoggedUser() : (localStorage.getItem('skillswap_logged_user') || 'مستخدم مميز');
-    const optimisticId = 'opt_' + Date.now();
-    const timestampNow = new Date().toISOString();
+    // ثبّت المعرّف داخل الجلسة ولا تستخدم Date.now() كـ sender_id
+    let mySenderId = localStorage.getItem('supabase_user_id') || localStorage.getItem('royal_user_uuid');
+    if (!mySenderId) {
+        mySenderId = 'anon_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+        localStorage.setItem('royal_user_uuid', mySenderId);
+    }
+
+    const myName = typeof getCurrentLoggedUser === 'function'
+        ? getCurrentLoggedUser()
+        : (localStorage.getItem('skillswap_logged_user') || 'مستخدم مميز');
+
+    const clientMsgId = crypto.randomUUID ? crypto.randomUUID() : ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
 
     const msgData = {
         sender_id: String(mySenderId),
@@ -10917,59 +10894,44 @@ window.sendRoyalMessage = async function() {
         content: String(finalContent || ''),
         message_type: String(msgType),
         file_url: fileUrl ? String(fileUrl) : null,
-        created_at: timestampNow
+        client_msg_id: clientMsgId // تأكد من وجود العمود في جدول Supabase أو احذفه إذا لم يكن موجوداً
     };
 
-    // 5. عرض محلي فوري (Optimistic UI) لتشعر أن التطبيق صاروخي
+    if (!window.__renderedMessageIds) window.__renderedMessageIds = new Set();
+    window.__renderedMessageIds.add(`client_${clientMsgId}`);
+
     if (typeof appendRoyalUIMessage === 'function') {
         appendRoyalUIMessage({
-            id: optimisticId,
-            ...msgData
+            id: clientMsgId,
+            ...msgData,
+            created_at: new Date().toISOString(),
+            __isOptimistic: true
         });
     }
 
-    // 6. المزامنة الذكية مع قاعدة البيانات (Supabase)
     if (typeof supabaseClient !== 'undefined' && typeof CHAT_TABLE_NAME !== 'undefined') {
         try {
-            const { data, error } = await supabaseClient.from(CHAT_TABLE_NAME).insert([msgData]).select();
-            if (error) {
-                console.error("❌ خطأ مزامنة Supabase:", error.message);
-            } else if (data && data[0]) {
-                const savedMsg = data[0];
-                const realId = savedMsg.id;
-                
-                // تسجيل الـ ID لتجنب التكرار في الـ Realtime
-                if (!window.__renderedMessageIds) window.__renderedMessageIds = new Set();
-                if (realId) window.__renderedMessageIds.add(`id_${realId}`);
+            const { data, error } = await supabaseClient
+                .from(CHAT_TABLE_NAME)
+                .insert([msgData])
+                .select()
+                .single();
 
-                // تحديث الـ ID المؤقت بالـ ID الحقيقي من قاعدة البيانات
-                const tempBubble = document.getElementById('msg_royal_' + optimisticId);
-                if (tempBubble && realId) {
-                    tempBubble.id = 'msg_royal_' + realId;
-                }
+            if (error) {
+                console.error('❌ خطأ مزامنة Supabase:', error.message);
+                return;
+            }
+
+            if (data?.id) {
+                window.__renderedMessageIds.add(`id_${data.id}`);
+                const tempBubble = document.getElementById('msg_royal_' + clientMsgId);
+                if (tempBubble) tempBubble.id = 'msg_royal_' + data.id;
             }
         } catch (err) {
-            console.error("❌ استثناء غير متوقع أثناء الحفظ السحابي:", err);
+            console.error('❌ استثناء غير متوقع أثناء الحفظ السحابي:', err);
         }
     }
 };
-
-// تأثير دوران التحميل الخاص بالمؤشر السحابي (أضفه في الـ CSS لديك إن لم يكن موجوداً)
-if (!document.getElementById('eliteSpinnerStyle')) {
-    const styleEl = document.createElement('style');
-    styleEl.id = 'eliteSpinnerStyle';
-    styleEl.innerHTML = `
-        @keyframes eliteSpinLoader {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        @keyframes fadeInMsg {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    `;
-    document.head.appendChild(styleEl);
-}
 
 // 🌟 محرك عداد التنزيل الفعلي المطوّر (Ultra Pro Engine)
 (function () {
@@ -11600,56 +11562,86 @@ function renderChatMessages(messages) {
         appendRoyalUIMessage(msg);
     });
 }
-
-/**
+            /**
  * 4. دالة رسم ومعالجة رسالة مفردة (صور، فيديو، صوت، مستندات، نصوص، ردود مقتبسة)
  */
 function appendRoyalUIMessage(msg) {
+    if (!msg) return;
+
     const messagesBox = document.getElementById('royalMessagesBox') || 
                         document.getElementById('chatMessagesBox') || 
                         document.getElementById('royalChatMessagesArea');
     if (!messagesBox) return;
 
-    const CHAT_TABLE_NAME = 'royal-chat-media';
-
-    // تنظيف رسائل الترحيب التلقائية أو حالات الانتظار إن وجدت
-    if (messagesBox.querySelector('div[style*="المحادثة مشفرة"]') || 
-        messagesBox.querySelector('div[style*="لا توجد رسائل"]') || 
-        messagesBox.querySelector('div[style*="جاري استرجاع"]')) {
-        // لا نحذف الفواصل الزمنية المضافة حديثاً
-    }
+    const CHAT_TABLE_NAME = (typeof window.CHAT_TABLE_NAME === 'string' && window.CHAT_TABLE_NAME)
+        ? window.CHAT_TABLE_NAME
+        : 'royal-chat-media';
 
     if (!window.__renderedMessageIds) {
         window.__renderedMessageIds = new Set();
     }
+    if (!window.__royalRenderedMessages) {
+        window.__royalRenderedMessages = new Map();
+    }
 
-    const msgRealId = msg.id || '';
+    const msgRealId = msg.id !== undefined && msg.id !== null ? String(msg.id) : '';
+    const clientMsgId = msg.client_msg_id ? String(msg.client_msg_id) : '';
     const fileLink = msg.file_url || msg.media_url || '';
     let mainText = msg.content || msg.text || '';
     const mediaType = (msg.message_type || msg.media_type || '').toLowerCase();
-    
-    // توليد مفتاح فريد لمنع تكرار الرسائل في الـ Realtime
-    const uniqueKey = msgRealId ? `id_${msgRealId}` : `key_${msg.created_at || ''}_${msg.sender_id || ''}_${fileLink}_${mainText.substring(0, 15)}`;
-    const domMsgId = 'msg_royal_' + (msgRealId || Math.abs(hashCode(uniqueKey)));
 
-    if (document.getElementById(domMsgId) || window.__renderedMessageIds.has(uniqueKey)) {
-        return; 
+    // 1. إذا وصلت النسخة الحقيقية من السيرفر/Realtime ولها client_msg_id، استبدل الفقاعة المؤقتة إن وجدت
+    if (msgRealId && clientMsgId) {
+        const tempBubble = document.getElementById('msg_royal_' + clientMsgId);
+        const realBubble = document.getElementById('msg_royal_' + msgRealId);
+
+        if (tempBubble && !realBubble) {
+            tempBubble.id = 'msg_royal_' + msgRealId;
+            window.__renderedMessageIds.add('id_' + msgRealId);
+            window.__royalRenderedMessages.set(msgRealId, msg);
+            return;
+        }
+        if (tempBubble && realBubble) {
+            tempBubble.remove();
+        }
     }
-    
+
+    // 2. توليد مفتاح فريد يعتمد على id أولاً ثم client_msg_id ثم بصمة احتياطية
+    const fallbackKey = `key_${msg.created_at || ''}_${msg.sender_id || ''}_${fileLink}_${mainText.substring(0, 15)}`;
+    const uniqueKey = msgRealId
+        ? `id_${msgRealId}`
+        : (clientMsgId ? `client_${clientMsgId}` : fallbackKey);
+
+    const domMsgId = 'msg_royal_' + (msgRealId || clientMsgId || Math.abs(hashCode(fallbackKey)));
+
+    if (
+        document.getElementById(domMsgId) ||
+        window.__renderedMessageIds.has(uniqueKey) ||
+        (msgRealId && window.__renderedMessageIds.has(`id_${msgRealId}`))
+    ) {
+        return;
+    }
+
     window.__renderedMessageIds.add(uniqueKey);
+    if (clientMsgId) window.__renderedMessageIds.add(`client_${clientMsgId}`);
     if (msgRealId) {
         window.__renderedMessageIds.add(`id_${msgRealId}`);
+        window.__royalRenderedMessages.set(msgRealId, msg);
     }
 
-    // تحديد هُوية المرسل (أنت أم مستخدم آخر)
-    const currentLoggedUser = typeof getCurrentLoggedUser === 'function' ? getCurrentLoggedUser() : (localStorage.getItem('skillswap_logged_user') || 'مستخدم');
+    // 3. تحديد هوية المرسل (الأولوية لـ sender_id لتجنب التضارب عند تشابه الأسماء)
+    const currentLoggedUser = typeof getCurrentLoggedUser === 'function'
+        ? getCurrentLoggedUser()
+        : (localStorage.getItem('skillswap_logged_user') || 'مستخدم');
     const mySenderId = localStorage.getItem('supabase_user_id') || localStorage.getItem('royal_user_uuid') || '';
-    
-    const isMe = String(msg.sender_name) === String(currentLoggedUser) || (mySenderId && String(msg.sender_id) === String(mySenderId));
+
+    const isMe = mySenderId && msg.sender_id
+        ? String(msg.sender_id) === String(mySenderId)
+        : String(msg.sender_name || '') === String(currentLoggedUser);
+
     const displayName = isMe ? "أنت" : (msg.sender_name || "مستخدم مميز");
-    
-    
-        // 2. تصميم رأس الرسالة الملكي مع الوقت التلقائي (ص / م)
+
+    // 4. تصميم رأس الرسالة الملكي مع الوقت التلقائي (ص / م)
     const svgHeaderIcon = isMe
         ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-left:4px;flex-shrink:0;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`
         : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-left:4px;flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
@@ -11663,14 +11655,16 @@ function appendRoyalUIMessage(msg) {
         </div>
     `;
 
-    // 3. معالجة الردود المقتبسة (Quote Reply)
+    // 5. معالجة الردود المقتبسة (Quote Reply)
     let quotePrefix = '';
     if (mainText.startsWith('[رد على')) {
         const lines = mainText.split('\n');
-        const quoteLine = lines[0]; 
+        const quoteLine = lines[0];
         const actualMsgText = lines.slice(1).join('\n');
-        
-        let quoteMatch = quoteLine.match(/\[رد على (.*?) : "(.*?)"\]/) || quoteLine.match(/\[رد على (.*?): "(.*?)"\]/) || quoteLine.match(/\[رد على (.*?)\b/);
+
+        const quoteMatch = quoteLine.match(/\[رد على (.*?) : "(.*?)"\]/) ||
+                           quoteLine.match(/\[رد على (.*?): "(.*?)"\]/) ||
+                           quoteLine.match(/\[رد على (.*?)\b/);
         if (quoteMatch) {
             const qUser = quoteMatch[1] || "مستخدم";
             let qText = quoteMatch[2] || quoteLine.substring(quoteLine.indexOf('"') + 1, quoteLine.lastIndexOf('"')) || "رسالة سابقة";
@@ -11687,27 +11681,27 @@ function appendRoyalUIMessage(msg) {
         }
     }
 
-    // 4. معالجة وتصنيف الميديا (صور، فيديوهات، صوتيات، مستندات)
+    // 6. معالجة وتصنيف الميديا (صور، فيديوهات، صوتيات، مستندات)
     if (fileLink && fileLink.trim() !== '' && fileLink !== 'null' && fileLink !== 'undefined') {
         const u = fileLink.toLowerCase();
         const isImage = mediaType === 'image' || u.match(/\.(jpg|jpeg|png|webp|gif|heic|bmp)(\?.*)?$/i) || u.includes('image');
         const isVideo = mediaType === 'video' || u.match(/\.(mp4|webm|mov|mkv|avi|3gp|m4v)(\?.*)?$/i) || u.includes('video');
         const isAudio = mediaType === 'audio' || u.match(/\.(mp3|wav|m4a|aac|ogg|webm|amr)(\?.*)?$/i) || u.includes('audio');
-        
         const isPdf = mediaType === 'pdf' || u.match(/\.pdf(\?.*)?$/i);
         const isDoc = mediaType === 'doc' || mediaType === 'file' || u.match(/\.(doc|docx|txt|xls|xlsx|ppt|pptx|zip|rar|csv)(\?.*)?$/i);
 
+        const safeAttrUrl = escapeHtml(fileLink);
+
         if (isImage) {
             contentHtml += `
-                <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; cursor:pointer; margin-bottom:8px; background:#000; border: 1px solid rgba(255,255,255,0.15);" onclick="openRoyalMediaLightbox('${fileLink}', 'image')">
-                    <img src="${fileLink}" alt="صورة مرفقة" loading="lazy" style="width:100%; max-height:280px; object-fit:cover; display:block;">
+                <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; cursor:pointer; margin-bottom:8px; background:#000; border: 1px solid rgba(255,255,255,0.15);" onclick="openRoyalMediaLightbox('${safeAttrUrl}', 'image')">
+                    <img src="${safeAttrUrl}" alt="صورة مرفقة" loading="lazy" style="width:100%; max-height:280px; object-fit:cover; display:block;">
                 </div>
             `;
-        } 
-        else if (isVideo) {
+        } else if (isVideo) {
             contentHtml += `
-                <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; cursor:pointer; margin-bottom:8px; background:#000; border: 1px solid rgba(255,255,255,0.15);" onclick="openRoyalMediaLightbox('${fileLink}', 'video')">
-                    <video src="${fileLink}" playsinline preload="metadata" style="width:100%; max-height:280px; object-fit:cover; display:block; pointer-events:none;"></video>
+                <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; cursor:pointer; margin-bottom:8px; background:#000; border: 1px solid rgba(255,255,255,0.15);" onclick="openRoyalMediaLightbox('${safeAttrUrl}', 'video')">
+                    <video src="${safeAttrUrl}" playsinline preload="metadata" style="width:100%; max-height:280px; object-fit:cover; display:block; pointer-events:none;"></video>
                     <div style="position:absolute; inset:0; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;">
                         <div style="width:45px; height:45px; background:rgba(0,242,254,0.85); color:#000; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px;">
                             <i class="fa-solid fa-play"></i>
@@ -11715,20 +11709,18 @@ function appendRoyalUIMessage(msg) {
                     </div>
                 </div>
             `;
-        } 
-        else if (isAudio) {
+        } else if (isAudio) {
             contentHtml += `
                 <div style="display: flex; align-items: center; gap: 14px; background: rgba(3, 7, 18, 0.95); border: 1.5px solid rgba(0, 242, 254, 0.6); border-radius: 18px; padding: 12px 16px; margin-top: 6px;">
-                    <div style="width: 42px; height: 42px; background: linear-gradient(135deg, #00f2fe, #0072ff); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; font-size: 17px; cursor: pointer;" onclick="openRoyalMediaLightbox('${fileLink}', 'audio')">
+                    <div style="width: 42px; height: 42px; background: linear-gradient(135deg, #00f2fe, #0072ff); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; font-size: 17px; cursor: pointer;" onclick="openRoyalMediaLightbox('${safeAttrUrl}', 'audio')">
                         <i class="fa-solid fa-microphone-lines"></i>
                     </div>
                     <div style="flex: 1; display: flex; align-items: center; overflow: hidden;">
-                        <audio src="${fileLink}" controls preload="metadata" style="width: 100%; height: 36px; border-radius: 10px;"></audio>
+                        <audio src="${safeAttrUrl}" controls preload="metadata" style="width: 100%; height: 36px; border-radius: 10px;"></audio>
                     </div>
                 </div>
             `;
-        }             
-        else if (isPdf || isDoc) {
+        } else if (isPdf || isDoc) {
             const isPdfFile = isPdf || fileLink.toLowerCase().includes('.pdf');
             const fileName = fileLink.split('/').pop().split('?')[0] || (isPdfFile ? 'مستند.pdf' : 'مستند.doc');
             let decodedFileName = fileName;
@@ -11763,8 +11755,8 @@ function appendRoyalUIMessage(msg) {
             `;
         }
     }
-    
-    // 5. النص الرئيسي للرسالة
+
+    // 7. النص الرئيسي للرسالة
     if (mainText && mainText.trim() !== '') {
         contentHtml += `<div data-royal-msg-text="true" style="margin-top:4px; color:#f8fafc; word-break:break-word; font-size:14px; line-height:1.6;">${escapeHtml(mainText)}</div>`;
     } else {
@@ -11776,7 +11768,6 @@ function appendRoyalUIMessage(msg) {
     if (rawSnippet.length > 40) rawSnippet = rawSnippet.substring(0, 40) + '...';
     const safeSnippet = rawSnippet.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
-    // أزرار التعديل والحذف تظهر لمالك الرسالة فقط
     const ownerActionsHtml = isMe ? `
         <button type="button" data-action="edit" style="background: none; border: none; cursor: pointer; color: #38bdf8; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: bold;">
             <i class="fa-solid fa-pen-to-square"></i> تعديل
@@ -11785,24 +11776,24 @@ function appendRoyalUIMessage(msg) {
             <i class="fa-solid fa-trash"></i> حذف
         </button>
     ` : '';
-    
-    // 6. شريط التفاعلات السفلي (رد، مشاركة، تعديل وحذف للمالك فقط)
+
+    // 8. شريط التفاعلات السفلي
     contentHtml += `
         <div style="margin-top: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 14px; opacity: 0.85; font-size: 13px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 6px;">
             <button type="button" onclick="prepareRoyalQuoteReply('${safeSender}', '${safeSnippet}')" style="background: none; border: none; cursor: pointer; color: #00f2fe; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: bold;">
                 <i class="fa-solid fa-reply"></i> رد
             </button>
-            <button type="button" onclick="openRoyalForwardModal('${safeSnippet}', '${fileLink || ''}')" style="background: none; border: none; cursor: pointer; color: #fbbf24; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: bold;">
+            <button type="button" onclick="openRoyalForwardModal('${safeSnippet}', '${escapeHtml(fileLink || '')}')" style="background: none; border: none; cursor: pointer; color: #fbbf24; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: bold;">
                 <i class="fa-solid fa-share"></i> مشاركة
             </button>
             ${ownerActionsHtml}
         </div>
     `;
 
-    // 7. فقاعة الشات (Bubble) بتصميم Glassmorphism
+    // 9. فقاعة الشات (Bubble)
     const bubble = document.createElement('div');
     bubble.id = domMsgId;
-    
+
     if (isMe) {
         bubble.style.cssText = `
             max-width: 82%; margin: 8px 0 8px auto; padding: 12px 16px;
@@ -11823,7 +11814,7 @@ function appendRoyalUIMessage(msg) {
 
     bubble.innerHTML = contentHtml;
 
-    // ربط منطق التعديل والحذف لمالك الرسالة فقط مع مزامنة جدول royal-chat-media
+    // 10. منطق التعديل والحذف لمالك الرسالة فقط
     if (isMe) {
         let currentPlainText = mainText || '';
         const textEl = bubble.querySelector('[data-royal-msg-text="true"]');
@@ -11881,6 +11872,10 @@ function appendRoyalUIMessage(msg) {
                 window.__renderedMessageIds.delete(uniqueKey);
                 if (msgRealId) {
                     window.__renderedMessageIds.delete(`id_${msgRealId}`);
+                    window.__royalRenderedMessages.delete(msgRealId);
+                }
+                if (clientMsgId) {
+                    window.__renderedMessageIds.delete(`client_${clientMsgId}`);
                 }
 
                 if (msgRealId && sbClient && typeof sbClient.from === 'function') {
@@ -11902,6 +11897,7 @@ function appendRoyalUIMessage(msg) {
     messagesBox.appendChild(bubble);
     messagesBox.scrollTop = messagesBox.scrollHeight;
 }
+
 
 function openRoyalEditMessageModal(initialText = '') {
     return new Promise((resolve) => {
@@ -12893,63 +12889,112 @@ function showRoyalToast(message) {
 // ========================================================================== //
 //   SkillSwap Royal Chat Initialization - النسخة المحدثة والمصححة نهائياً 2026 //
 // ========================================================================== //
+// ========================================================================== //
+//   SkillSwap Royal Chat Initialization - النسخة المصححة والمستقرة         //
+// ========================================================================== //
 
-async function initChat() {
-    if (!supabaseClient) return;
+let royalChatChannel = null;
+let royalChatReconnectTimer = null;
 
-    // 1. استهداف حاوية رسائل الشات العام بدقة تامة وبدعم كافة الاحتمالات
-    const area = document.getElementById('royalMessagesBox') || 
-                 document.getElementById('chatMessagesBox') || 
-                 document.getElementById('royalChatMessagesArea');
+async function syncMissedMessages(lastTimestamp = null) {
+    if (!supabaseClient || typeof CHAT_TABLE_NAME === 'undefined') return;
 
-    if (!area) return;
-
-    // 2. جلب الرسائل السابقة من قاعدة بيانات Supabase بترتيب زمني تصاعدي
-    const { data, error } = await supabaseClient
+    let query = supabaseClient
         .from(CHAT_TABLE_NAME)
         .select('*')
         .order('created_at', { ascending: true });
 
+    if (lastTimestamp) {
+        query = query.gt('created_at', lastTimestamp);
+    }
+
+    const { data, error } = await query;
     if (error) {
-        console.error("❌ Error fetching chat messages:", error);
+        console.error('❌ Error syncing chat messages:', error);
         return;
     }
 
-    if (data && data.length > 0) {
-        // ✅ استخدام المحرك الرئيسي الشامل لضمان ظهور فواصل الأيام والأوقات بدقة
+    if (!lastTimestamp && data && typeof renderChatMessages === 'function') {
         renderChatMessages(data);
+    } else if (data && data.length > 0 && typeof appendRoyalUIMessage === 'function') {
+        data.forEach(msg => appendRoyalUIMessage(msg));
+    }
+}
+
+function getLatestRenderedTimestamp() {
+    const msgs = window.__royalRenderedMessages;
+    if (!msgs || !msgs.size) return null;
+    let maxTs = null;
+    for (const m of msgs.values()) {
+        if (m?.created_at && (!maxTs || m.created_at > maxTs)) {
+            maxTs = m.created_at;
+        }
+    }
+    return maxTs;
+}
+
+async function initChat() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof CHAT_TABLE_NAME === 'undefined' || !CHAT_TABLE_NAME) return;
+
+    const area = document.getElementById('royalMessagesBox') ||
+                 document.getElementById('chatMessagesBox') ||
+                 document.getElementById('royalChatMessagesArea');
+    if (!area) return;
+
+    // 1. جلب الرسائل السابقة
+    await syncMissedMessages(null);
+
+    // 2. إزالة أي قناة سابقة بشكل آمن
+    if (royalChatChannel) {
+        try {
+            await supabaseClient.removeChannel(royalChatChannel);
+        } catch (_) {}
+        royalChatChannel = null;
     }
 
-    // 3. الاستماع الفوري للرسائل الجديدة عبر خدمة Realtime الخاصة بـ Supabase
     const channelName = 'public_chat_realtime_' + CHAT_TABLE_NAME;
-    
-    // إزالة أي اشتراك سابق لمنع تكرار الاستماع (Memory Leak Prevention)
-    try {
-        supabaseClient.removeChannel(supabaseClient.getChannels().find(c => c.topic === channelName));
-    } catch (e) {}
 
-    supabaseClient.channel(channelName)
-        .on('postgres_changes', { 
-            event: 'INSERT', 
-            schema: 'public', 
-            table: CHAT_TABLE_NAME 
-        }, payload => {
-            if (payload && payload.new) {
-                // الرسائل الجديدة تُضاف مباشرة عبر دالة الرسم الفردي
-                appendRoyalUIMessage(payload.new);
+    // 3. الاشتراك الفوري مع إعادة ربط تلقائية
+    royalChatChannel = supabaseClient
+        .channel(channelName)
+        .on(
+            'postgres_changes',
+            {
+                event: 'INSERT',
+                schema: 'public',
+                table: CHAT_TABLE_NAME
+            },
+            payload => {
+                if (payload?.new && typeof appendRoyalUIMessage === 'function') {
+                    appendRoyalUIMessage(payload.new);
+                }
             }
-        })
-        .subscribe((status) => {
+        )
+        .subscribe(async (status) => {
             if (status === 'SUBSCRIBED') {
-                console.log("🟢 Royal Chat Realtime Connected Successfully.");
+                console.log('🟢 Royal Chat Realtime Connected Successfully.');
+                // مزامنة أي رسالة سقطت أثناء الاتصال
+                await syncMissedMessages(getLatestRenderedTimestamp());
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                console.warn('⚠️ Realtime status:', status, '— scheduling reconnect...');
+                clearTimeout(royalChatReconnectTimer);
+                royalChatReconnectTimer = setTimeout(() => initChat(), 2500);
             }
         });
 }
 
-// تشغيل دالة التهيئة والاستماع فور اكتمال تحميل الـ DOM
 window.addEventListener('DOMContentLoaded', () => {
     initChat();
 });
+
+// إعادة مزامنة فورية عند العودة للمتبوع في المتصفح
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        syncMissedMessages(getLatestRenderedTimestamp());
+    }
+});
+
 
     //نهايه كود الشات
 </script>
